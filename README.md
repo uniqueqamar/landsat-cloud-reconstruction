@@ -7,6 +7,14 @@ The project also includes a separate M3R‑CR experiment based on the
 multimodal, multiresolution cloud-removal problem studied by Xu et al.
 [Research paper](https://arxiv.org/abs/2301.03432)
 
+## Presentation demo
+
+Download the ZIP, extract it, and open `landsat-demo.html` in a browser.
+Use the four steps to walk through the result. The divider compares the
+mosaic with the GAN output, and the highlight shows which pixels were
+estimated. All images are included for offline use.
+[Download the demo](runs/landsat_hybrid/presentation-demo.zip)
+
 ## Final output
 
 ![Two Landsat images, their combined mosaic with gaps, and the radar-guided GAN gap fill](runs/landsat_hybrid/comparison.png)
