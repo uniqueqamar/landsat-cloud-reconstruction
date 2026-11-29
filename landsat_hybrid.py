@@ -81,7 +81,7 @@ def prepare(inputs, output):
             a, clear_a, profile = optical(source, 'A')
             b, clear_b, _ = optical(source, 'B', profile)
             radar = radar_features(source / 'radar.tif', profile)
-            reference = np.where(clear_b, b, np.nan)
+            reference = np.where(clear_b & (radar[2] > 0), b, np.nan)
             for y in range(0, a.shape[1] - 127, 128):
                 for x in range(0, a.shape[2] - 127, 128):
                     window = np.s_[..., y:y + 128, x:x + 128]
@@ -141,7 +141,7 @@ def detail_preview(output, composite, result, source, reference):
 
 
 @torch.inference_mode()
-def run(inputs, weights, output):
+def run(inputs, weights, output, optical_weights=None):
     a, clear_a, profile = optical(inputs, 'A')
     b, clear_b, _ = optical(inputs, 'B', profile)
     composite, source = mosaic(a, b, clear_a, clear_b)
@@ -149,9 +149,12 @@ def run(inputs, weights, output):
     report = dict(acquisitions=DATES, total_pixels=int(source.size))
     reference = None
     missing = source == 0
+    report['gap_pixels_before_fill'] = int(missing.sum())
+    report['gap_pixels_with_radar'] = 0
     if missing.any():
         radar = radar_features(inputs / 'radar.tif', profile)
         estimate_here = missing & (radar[2] > 0)
+        report['gap_pixels_with_radar'] = int(estimate_here.sum())
         if estimate_here.any() and (~missing).any():
             model, checkpoint = load_weights(weights, 'landsat')
             if not checkpoint['guided']:
@@ -164,7 +167,19 @@ def run(inputs, weights, output):
             if (inputs / 'reference.tif').is_file():
                 third, clear_reference, _ = optical(inputs, 'reference', profile)
                 reference = np.where(clear_reference, third, np.nan)
-                report['held_out_scores'] = evaluate_gaps(reference, composite, result, source, mean)
+                optical_prediction = None
+                if optical_weights is not None:
+                    optical_model, optical_checkpoint = load_weights(optical_weights, 'landsat')
+                    if optical_checkpoint['guided']:
+                        raise ValueError('The comparison requires an optical-only Landsat checkpoint')
+                    for key in ('train_ids', 'seed'):
+                        if optical_checkpoint[key] != checkpoint[key]:
+                            raise ValueError(f'Comparison checkpoints must share {key}')
+                    optical_prediction, _ = reconstructed(optical_model, False, sample)
+                    report['optical_checkpoint_epoch'] = optical_checkpoint['epoch']
+                report['held_out_scores'] = evaluate_gaps(
+                    reference, composite, result, source, mean, optical_prediction,
+                )
     np.testing.assert_array_equal(result[:, source == 1], a[:, source == 1])
     np.testing.assert_array_equal(result[:, source == 2], b[:, source == 2])
     report['pixel_counts'] = {label: int((source == code).sum()) for code, label in SOURCES.items()}
@@ -188,7 +203,7 @@ def run(inputs, weights, output):
     (output / 'summary.json').write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
 
 
-def evaluate_gaps(reference, composite, result, source, mean):
+def evaluate_gaps(reference, composite, result, source, mean, optical_prediction=None):
     scored = (source == 3) & np.isfinite(reference).all(axis=0)
     if not scored.any():
         return None
@@ -196,11 +211,14 @@ def evaluate_gaps(reference, composite, result, source, mean):
     observed = torch.from_numpy(np.nan_to_num(composite)[None])
     interpolation = spatial_fill(observed, torch.from_numpy(mask[None, None]).float())[0].numpy()
     scores = {}
-    for name, image in (
-        ('gan', result),
-        ('mean_fill', np.broadcast_to(mean, result.shape)),
-        ('spatial_interpolation', interpolation),
-    ):
+    methods = {
+        'gan': result,
+        'mean_fill': np.broadcast_to(mean, result.shape),
+        'spatial_interpolation': interpolation,
+    }
+    if optical_prediction is not None:
+        methods['optical_gan'] = optical_prediction
+    for name, image in methods.items():
         metric = MaskedQuality()
         metric.add(image, reference, scored)
         scores[name] = metric.result()
@@ -213,14 +231,22 @@ def main():
     parser.add_argument('--inputs', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--weights', type=Path)
+    parser.add_argument(
+        '--optical-weights', type=Path,
+        help='Optional matched optical-only Landsat checkpoint for scoring on the same gaps',
+    )
     args = parser.parse_args()
     torch.set_num_threads(2)
+    if args.optical_weights is not None and (
+        args.mode != 'run' or not (args.inputs / 'reference.tif').is_file()
+    ):
+        parser.error('--optical-weights requires run mode and an aligned reference.tif')
     if args.mode == 'prepare':
         prepare(args.inputs, args.output)
     else:
         if args.weights is None:
             parser.error('Run requires --weights for gaps')
-        run(args.inputs, args.weights, args.output)
+        run(args.inputs, args.weights, args.output, args.optical_weights)
 
 
 if __name__ == '__main__':

@@ -79,3 +79,34 @@ python multimodal_gan.py train --dataset landsat --data outputs/hybrid_training_
 
 [Landsat Collection 2 input data](https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2) ·
 [Sentinel‑1 RTC input data](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc)
+
+## Matched Landsat radar comparison
+
+Training and validation labels now require usable Image B reflectance and
+valid radar coverage. This rule also applies to older prepared files at
+load time. Unlabelled gaps are hidden from the discriminator. The matched
+comparison trains both models with the same architecture, patch IDs,
+seed, crops, losses, and epoch budget. The optical-only branch receives
+zeros instead of radar channels. Both models selected epoch 4 by validation
+MAE. Inference scores their outputs on the same 24,382 reference-valid gaps.
+
+| Model | MAE ↓ | PSNR ↑ | Spectral angle ↓ | NDVI MAE ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| Optical-only GAN | 0.0175821 | 32.1140 dB | 4.9062° | 0.100977 |
+| SAR-guided GAN | 0.0175825 | 32.1172 dB | 4.9033° | 0.100888 |
+
+The difference is negligible on this window. The 14.0% MAE improvement
+over interpolation describes the full GAN method. The matched comparison
+does not show a meaningful MAE improvement from adding radar on this
+window. See [all four methods and their scores](matched_scores.json).
+
+```bash
+python landsat_hybrid.py run --inputs outputs/hybrid_inputs/test \
+  --weights runs/landsat_hybrid/matched_sar.pt \
+  --optical-weights runs/landsat_hybrid/matched_optical.pt \
+  --output outputs/landsat_matched
+```
+
+To retrain the optical checkpoint, repeat the training command above with
+`--optical-only` and choose a separate output directory. Use the prepared
+Landsat dataset and eight epochs for both runs.

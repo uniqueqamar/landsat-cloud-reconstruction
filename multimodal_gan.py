@@ -94,7 +94,13 @@ def samples(root, dataset, split, rng=None):
         rng.shuffle(files)
     for path in files:
         with np.load(path, allow_pickle=False) as data:
-            yield Sample(path.stem, data['observed'], data['target'], data['mask'], data['radar'])
+            target = data['target']
+            radar = data['radar']
+            if dataset == 'landsat':
+                # Match the hybrid inference footprint in both radar ablations,
+                # including when loading older prepared files.
+                target = np.where(radar[2] > 0, target, np.nan)
+            yield Sample(path.stem, data['observed'], target, data['mask'], radar)
 
 
 def training_crop(sample, rng, guided):
@@ -110,7 +116,8 @@ def training_crop(sample, rng, guided):
     y = int(np.clip(rows[index] - size // 2, 0, height - size))
     x = int(np.clip(cols[index] - size // 2, 0, width - size))
     window = np.s_[..., y:y + size, x:x + size]
-    visible = np.where(np.isfinite(sample.observed), sample.observed, 0)
+    # Both GAN candidates must hide unlabelled gaps and invalid observations.
+    visible = np.where(features[0, 4].numpy() == 0, sample.observed, 0)
     target = np.where(mask, sample.target, visible)
     tensors = [features[window], torch.from_numpy(mask[None, None][window]),
                torch.from_numpy(visible[None][window]), torch.from_numpy(target[None][window])]
