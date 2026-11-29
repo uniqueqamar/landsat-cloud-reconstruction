@@ -1,72 +1,69 @@
-# Landsat cloud compositing and radar flood mapping
+# Multimodal, multiresolution cloud reconstruction
 
-Create a clearer optical image from two Landsat dates, or compare Sentinel-1
-radar observations to look for surface changes during a flood. Both workflows
-run on CPU and export georeferenced files for QGIS.
+This project estimates optical reflectance beneath clouds using **3 m
+PlanetScope imagery and 10 m Sentinel‑1 radar**. It follows the research
+problem defined by Xu et al. in *Multimodal and Multiresolution Data Fusion
+for High-Resolution Cloud Removal*. The paper's Align‑CR model progressively
+warps and fuses features. Our pilot uses geospatial SAR alignment and a
+lightweight conditional GAN that fuses optical and radar features at two
+scales. [Research paper](https://arxiv.org/abs/2301.03432) · [Upstream M3R‑CR and Align‑CR](https://github.com/zhu-xlab/M3R-CR)
 
-## 1. Landsat cloud composite
+## M3R‑CR result
 
-The composite keeps usable pixels from Image A and fills gaps with clear
-observations from Image B. In this 640 × 640 example, Image A supplied **35%**
-of the pixels and Image B supplied **65%**. All pixels passed the quality mask
-on at least one date. The acquisitions are eight days apart, and the source
-layer records the date of every pixel.
+The generator receives cloudy optical bands, the cloud mask, and radar
+reprojected to the optical grid. It estimates four bands inside the mask and
+copies the original clear pixels. The optical-only control uses the same GAN
+with the radar inputs disabled.
 
-![Two Landsat acquisitions and the resulting composite](runs/two_date_composite/comparison.png)
+![M3R-CR test patch showing cloudy input, mean-fill baseline, SAR-guided GAN output, and clear reference](runs/multimodal_gan/m3r_sar/comparison.png)
 
-[Composite GeoTIFF](runs/two_date_composite/composite.tif) ·
-[Source-date layer](runs/two_date_composite/source_date.tif) ·
-[Example details](runs/two_date_composite/README.md)
+| Method | Masked reflectance MAE ↓ | PSNR ↑ | Spectral angle ↓ | NDVI error ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| Mean fill | 0.04306 | 26.89 dB | **7.94°** | **0.08438** |
+| Optical-only GAN | 0.03782 | 27.55 dB | 16.13° | 0.20218 |
+| SAR-guided GAN | **0.03775** | **27.56 dB** | 16.06° | 0.20109 |
 
-## 2. Sentinel-1 flood change map
+The public pilot has one training patch and one test patch from different
+sites. Radar produced a small MAE improvement over the optical-only GAN.
+Mean fill preserved spectral shape and NDVI better. The example shows where
+the GAN still misses ground structures. A separate 20-patch SEN12MS‑CR
+experiment also found that mean fill had lower overall error. The GAN reached
+7.82% under the fixed four-band tolerance, below the 97% target.
+[GAN weights, full scores, and SEN12MS‑CR experiment](runs/multimodal_gan/README.md)
 
-On the May 2024 Porto Alegre example, flagging a pixel when **either VV or VH
-darkened by at least 3 dB** gave the best overlap among the four rules tested.
-It reached **73.1% precision**, **47.3% recall**, and **0.403 IoU** against the
-published flood extent from about 11 hours before the radar pass. The result
-highlights places to investigate. An unflagged area can still be flooded.
+## Run the M3R‑CR example
 
-[Radar band comparison](runs/radar_porto_alegre/band_comparison/comparison.png) ·
-[Four-band change GeoTIFF](runs/radar_porto_alegre/band_comparison/darkening_by_band.tif) ·
-[Example details and scores](runs/radar_porto_alegre/README.md)
-
-## Run on a Mac
-
-Use Python 3.11 or 3.12. For a fresh checkout, a shallow clone downloads the
-current files without the historical training datasets.
+Use Python 3.11 or 3.12. A shallow clone keeps the checkout small. The
+reconstruction runs on CPU using the included checkpoint.
 
 ```bash
 git clone --depth 1 https://github.com/uniqueqamar/landsat-cloud-reconstruction.git
 cd landsat-cloud-reconstruction
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-gan.txt
+
+git clone https://github.com/zhu-xlab/M3R-CR.git ../M3R-CR
+git -C ../M3R-CR checkout --detach 372d34bbae6ad5703ad6ee5b050699be618c13e3
+python multimodal_gan.py evaluate --dataset m3r --data ../M3R-CR/M3M-CR \
+  --weights runs/multimodal_gan/m3r_sar/best.pt --output outputs/m3r_gan
+open outputs/m3r_gan/comparison.png
 ```
 
-**Create the Landsat composite.**
+For training, the optical-only control, or inference on a new aligned patch
+without a clear reference, see the model guide. [Model guide](runs/multimodal_gan/README.md)
 
-```bash
-python examples/fetch_landsat_composite.py --output outputs/composite_inputs
-python compose_landsat.py \
-  --first outputs/composite_inputs/A.tif --first-date 2026-09-27 \
-  --second outputs/composite_inputs/B.tif --second-date 2026-10-05 \
-  --output outputs/composite
-open outputs/composite/comparison.png
-```
+## Supporting examples
 
-**Reproduce the radar band comparison.**
+These workflows use `requirements.txt` and have separate inputs and results.
 
-```bash
-python examples/fetch_porto_alegre.py --both-bands --output outputs/radar_inputs
-python compare_radar_bands.py --inputs outputs/radar_inputs --output outputs/radar
-open outputs/radar/comparison.png
-```
+- **Landsat two-date composite.** Fills gaps with clear optical observations
+  from a second acquisition and records the date of each pixel.
+  [Preview and GeoTIFFs](runs/two_date_composite/README.md)
+- **Sentinel‑1 flood change map.** Uses event-time radar to flag surface
+  changes through cloud cover. The Porto Alegre result is evaluated against
+  published flood polygons. [Radar example and scores](runs/radar_porto_alegre/README.md)
 
-## Earlier research
-
-The GAN and SRGAN runs, model weights, training data, and browser demo source
-are available in the tagged research snapshot. The ground-detail audit and
-multimodal evaluation explain the limitations of the learned fills.
-[Research archive](https://github.com/uniqueqamar/landsat-cloud-reconstruction/tree/research-archive) ·
-[GAN results](https://github.com/uniqueqamar/landsat-cloud-reconstruction/tree/research-archive/runs/multimodal_gan) ·
-[Ground-detail audit](https://github.com/uniqueqamar/landsat-cloud-reconstruction/tree/research-archive/runs/ground_detail)
+Earlier Landsat training experiments, data, and browser demo source remain
+available in the tagged snapshot.
+[Research archive](https://github.com/uniqueqamar/landsat-cloud-reconstruction/tree/research-archive)
