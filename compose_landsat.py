@@ -8,11 +8,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import rasterio
 
-from prediction_checks import CLOUD_BITS, SATURATION_BITS
-
-
 BAND_NAMES = ('blue', 'green', 'red', 'near infrared')
-BAD_QUALITY = CLOUD_BITS | 1 | (1 << 5)  # Cloud/shadow, fill, snow.
+BAD_QUALITY = sum(1 << bit for bit in (0, 1, 2, 3, 4, 5))  # Fill, cloud/shadow, snow.
+SATURATION_BITS = sum(1 << bit for bit in (1, 2, 3, 4, 11))  # B2–B5 and terrain occlusion.
 
 
 def read_acquisition(path):
