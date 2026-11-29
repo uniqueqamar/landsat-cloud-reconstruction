@@ -1,40 +1,60 @@
-# Multimodal, multiresolution cloud reconstruction
+# Multimodal cloud reconstruction with optical imagery and radar
 
-This project estimates optical reflectance beneath clouds using **3 m
-PlanetScope imagery and 10 m Sentinel‑1 radar**. It follows the research
-problem defined by Xu et al. in *Multimodal and Multiresolution Data Fusion
-for High-Resolution Cloud Removal*. The paper's Align‑CR model progressively
-warps and fuses features. Our pilot uses geospatial SAR alignment and a
-lightweight conditional GAN that fuses optical and radar features at two
-scales. [Research paper](https://arxiv.org/abs/2301.03432) · [Upstream M3R‑CR and Align‑CR](https://github.com/zhu-xlab/M3R-CR)
+This project combines two Landsat images taken **eight days apart**. It
+keeps clear observations from either date, then uses a **Sentinel‑1
+SAR-guided GAN** to estimate pixels where both optical images have gaps.
+The project also includes a separate M3R‑CR experiment based on the
+multimodal, multiresolution cloud-removal problem studied by Xu et al.
+[Research paper](https://arxiv.org/abs/2301.03432)
 
-## M3R‑CR result
+## Final output
 
-The generator receives cloudy optical bands, the cloud mask, and radar
-reprojected to the optical grid. It estimates four bands inside the mask and
-copies the original clear pixels. The optical-only control uses the same GAN
-with the radar inputs disabled.
+![Two Landsat images, their combined mosaic with gaps, and the radar-guided GAN gap fill](runs/landsat_hybrid/comparison.png)
 
-![M3R-CR test patch showing cloudy input, mean-fill baseline, SAR-guided GAN output, and clear reference](runs/multimodal_gan/m3r_sar/comparison.png)
+The four panels show the 27 September and 5 October 2026 Landsat inputs,
+the mosaic built from those measured pixels, and the final result after
+GAN gap filling. The GAN uses Sentinel‑1 radar acquired on 29 September.
+The output keeps the 30 m Landsat grid.
 
-| Method | Masked reflectance MAE ↓ | PSNR ↑ | Spectral angle ↓ | NDVI error ↓ |
+| Pixel source | Pixels | Share of output |
+| --- | ---: | ---: |
+| Image A · 27 September | 26,052 | 6.4% |
+| Image B · 5 October | 357,609 | 87.3% |
+| GAN estimate | 25,939 | 6.3% |
+| Unknown | 0 | 0.0% |
+
+**93.7% of the output is measured optical data.** Each of those pixels
+matches its source exactly. The source layer records whether a pixel came
+from Image A, Image B, or the GAN. The two optical dates can show different
+conditions on the ground.
+
+[Close-up with the clear reference](runs/landsat_hybrid/detail.png) ·
+[Hybrid GeoTIFF](runs/landsat_hybrid/hybrid.tif) ·
+[Pixel-source GeoTIFF](runs/landsat_hybrid/pixel_source.tif)
+
+## How well did the GAN fill the gaps?
+
+A third image from **21 October 2026** provided the reference for 24,382
+estimated pixels in one spatially held-out window. Training and inference
+used the earlier observations. All three methods were scored on the same
+pixels. Changes between dates can contribute to the error.
+
+| Gap-fill method | Reflectance MAE ↓ | PSNR ↑ | Spectral angle ↓ | NDVI error ↓ |
 | --- | ---: | ---: | ---: | ---: |
-| Mean fill | 0.04306 | 26.89 dB | **7.94°** | **0.08438** |
-| Optical-only GAN | 0.03782 | 27.55 dB | 16.13° | 0.20218 |
-| SAR-guided GAN | **0.03775** | **27.56 dB** | 16.06° | 0.20109 |
+| Mean fill | 0.02230 | 29.94 dB | 4.97° | 0.10268 |
+| Spatial interpolation | 0.02043 | 30.31 dB | **3.94°** | **0.07743** |
+| SAR-guided GAN | **0.01758** | **32.12 dB** | 4.90° | 0.10089 |
 
-The public pilot has one training patch and one test patch from different
-sites. Radar produced a small MAE improvement over the optical-only GAN.
-Mean fill preserved spectral shape and NDVI better. The example shows where
-the GAN still misses ground structures. A separate 20-patch SEN12MS‑CR
-experiment also found that mean fill had lower overall error. The GAN reached
-7.82% under the fixed four-band tolerance, below the 97% target.
-[GAN weights, full scores, and SEN12MS‑CR experiment](runs/multimodal_gan/README.md)
+The GAN lowered average reflectance error by **14.0%** compared with
+spatial interpolation. Interpolation gave better spectral and vegetation
+index agreement. The close-up shows that fine ground details remain weak
+in the estimated areas. [Full scores and experiment details](runs/landsat_hybrid/README.md)
 
-## Run the M3R‑CR example
+## Run the final example
 
-Use Python 3.11 or 3.12. A shallow clone keeps the checkout small. The
-reconstruction runs on CPU using the included checkpoint.
+Use Python 3.11 or 3.12. The included checkpoint runs on CPU. The download
+is about 79 MB, including the training windows for anyone reproducing the
+model fit.
 
 ```bash
 git clone --depth 1 https://github.com/uniqueqamar/landsat-cloud-reconstruction.git
@@ -43,35 +63,24 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-gan.txt
 
-git clone https://github.com/zhu-xlab/M3R-CR.git ../M3R-CR
-git -C ../M3R-CR checkout --detach 372d34bbae6ad5703ad6ee5b050699be618c13e3
-python multimodal_gan.py evaluate --dataset m3r --data ../M3R-CR/M3M-CR \
-  --weights runs/multimodal_gan/m3r_sar/best.pt --output outputs/m3r_gan
-open outputs/m3r_gan/comparison.png
+python examples/fetch_landsat_hybrid.py --output outputs/hybrid_inputs
+python landsat_hybrid.py run --inputs outputs/hybrid_inputs/test \
+  --weights runs/landsat_hybrid/best.pt --output outputs/landsat_hybrid
+open outputs/landsat_hybrid/comparison.png
 ```
 
-For training, the optical-only control, or inference on a new aligned patch
-without a clear reference, see the model guide. [Model guide](runs/multimodal_gan/README.md)
+## How this connects to Align‑CR
 
-## Combine the GAN with two real Landsat images
+The paper's Align‑CR model uses lower-resolution radar to reconstruct
+higher-resolution optical images and learns to warp and fuse their
+features. Our M3R‑CR pilot combines 10 m Sentinel‑1 and 3 m PlanetScope
+with geospatial alignment and a lightweight GAN. The final Landsat demo
+trains that GAN architecture on 30 m Landsat data and adds a second optical
+date before filling gaps. The two experiments have separate checkpoints.
+[M3R‑CR and SEN12MS‑CR results](runs/multimodal_gan/README.md)
 
-The Landsat hybrid keeps clear pixels from the two optical dates eight days
-apart and uses a Landsat-trained SAR GAN only on the remaining gaps. In the
-held-out example, **93.7% of pixels came from measured optical data** and
-**6.3% were estimated by the GAN**. The pixel-source map records the
-difference. [Comparison, scores, and downloads](runs/landsat_hybrid/README.md)
+## Other examples
 
-## Supporting examples
-
-These workflows use `requirements.txt` and have separate inputs and results.
-
-- **Landsat two-date composite.** Fills gaps with clear optical observations
-  from a second acquisition and records the date of each pixel.
-  [Preview and GeoTIFFs](runs/two_date_composite/README.md)
-- **Sentinel‑1 flood change map.** Uses event-time radar to flag surface
-  changes through cloud cover. The Porto Alegre result is evaluated against
-  published flood polygons. [Radar example and scores](runs/radar_porto_alegre/README.md)
-
-Earlier Landsat training experiments, data, and browser demo source remain
-available in the tagged snapshot.
-[Research archive](https://github.com/uniqueqamar/landsat-cloud-reconstruction/tree/research-archive)
+- [Two-date optical composite](runs/two_date_composite/README.md)
+- [Sentinel‑1 flood change mapping](runs/radar_porto_alegre/README.md)
+- [Earlier research and experiments](https://github.com/uniqueqamar/landsat-cloud-reconstruction/tree/research-archive)
