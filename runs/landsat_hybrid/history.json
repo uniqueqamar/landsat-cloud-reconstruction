@@ -1,0 +1,74 @@
+[
+  {
+    "epoch": 1,
+    "steps": 46,
+    "adversarial_steps": 0,
+    "training_mae": 0.016715924296042194,
+    "training_gradient_mae": 0.00797228118829915,
+    "training_adversarial_loss": 0.0,
+    "validation_mae": 0.01989166149621434
+  },
+  {
+    "epoch": 2,
+    "steps": 46,
+    "adversarial_steps": 0,
+    "training_mae": 0.016065457137301564,
+    "training_gradient_mae": 0.008001662669298441,
+    "training_adversarial_loss": 0.0,
+    "validation_mae": 0.01828669761478389
+  },
+  {
+    "epoch": 3,
+    "steps": 46,
+    "adversarial_steps": 46,
+    "training_mae": 0.015778951589827953,
+    "training_gradient_mae": 0.008005900333797477,
+    "training_adversarial_loss": 0.6938123055126356,
+    "validation_mae": 0.018443602247823092
+  },
+  {
+    "epoch": 4,
+    "steps": 46,
+    "adversarial_steps": 92,
+    "training_mae": 0.0156670066770976,
+    "training_gradient_mae": 0.007995756510037767,
+    "training_adversarial_loss": 0.693262649619061,
+    "validation_mae": 0.01801082318150117
+  },
+  {
+    "epoch": 5,
+    "steps": 46,
+    "adversarial_steps": 138,
+    "training_mae": 0.015391511053008877,
+    "training_gradient_mae": 0.00787815193483687,
+    "training_adversarial_loss": 0.697998609231866,
+    "validation_mae": 0.018277872638380165
+  },
+  {
+    "epoch": 6,
+    "steps": 46,
+    "adversarial_steps": 184,
+    "training_mae": 0.015743778360521665,
+    "training_gradient_mae": 0.008000839628157732,
+    "training_adversarial_loss": 0.7132935964542887,
+    "validation_mae": 0.018707021295230317
+  },
+  {
+    "epoch": 7,
+    "steps": 46,
+    "adversarial_steps": 230,
+    "training_mae": 0.01553415349158256,
+    "training_gradient_mae": 0.007944167247446983,
+    "training_adversarial_loss": 0.7242126944272415,
+    "validation_mae": 0.018119981921052544
+  },
+  {
+    "epoch": 8,
+    "steps": 46,
+    "adversarial_steps": 276,
+    "training_mae": 0.01586724423965358,
+    "training_gradient_mae": 0.007898127174247866,
+    "training_adversarial_loss": 0.7380392434804336,
+    "validation_mae": 0.01835047181548574
+  }
+]

@@ -1,0 +1,66 @@
+{
+  "acquisitions": {
+    "image_a": "2026-09-27",
+    "image_b": "2026-10-05",
+    "radar": "2026-09-29",
+    "reference": "2026-10-21"
+  },
+  "total_pixels": 409600,
+  "gan_checkpoint_epoch": 4,
+  "held_out_scores": {
+    "gan": {
+      "masked_mae": 0.017582475563915224,
+      "masked_rmse": 0.02478216530453193,
+      "masked_psnr_unit_range_db": 32.11721500946019,
+      "per_band_masked_mae": {
+        "blue": 0.008728840288739508,
+        "green": 0.012832483574968055,
+        "red": 0.020900717860291115,
+        "near_infrared": 0.027867860531662226
+      },
+      "masked_sam_degrees": 4.903264635207062,
+      "masked_ndvi_mae": 0.10088819100662483,
+      "masked_pixel_count": 24382,
+      "sam_valid_pixel_count": 24382,
+      "ndvi_valid_pixel_count": 24382
+    },
+    "mean_fill": {
+      "masked_mae": 0.022299999408565994,
+      "masked_rmse": 0.03185058731257414,
+      "masked_psnr_unit_range_db": 29.93765110063326,
+      "per_band_masked_mae": {
+        "blue": 0.008714902450076696,
+        "green": 0.014037653779379211,
+        "red": 0.020939040304173907,
+        "near_infrared": 0.04550840110063416
+      },
+      "masked_sam_degrees": 4.9709910833203566,
+      "masked_ndvi_mae": 0.10268024281074203,
+      "masked_pixel_count": 24382,
+      "sam_valid_pixel_count": 24382,
+      "ndvi_valid_pixel_count": 24382
+    },
+    "spatial_interpolation": {
+      "masked_mae": 0.020433094566234922,
+      "masked_rmse": 0.03050690980067522,
+      "masked_psnr_unit_range_db": 30.312035640324126,
+      "per_band_masked_mae": {
+        "blue": 0.007258231034202157,
+        "green": 0.013757858222475612,
+        "red": 0.01680858287043254,
+        "near_infrared": 0.043907706137829385
+      },
+      "masked_sam_degrees": 3.9366124788616483,
+      "masked_ndvi_mae": 0.07743229660833963,
+      "masked_pixel_count": 24382,
+      "sam_valid_pixel_count": 24382,
+      "ndvi_valid_pixel_count": 24382
+    }
+  },
+  "pixel_counts": {
+    "Unknown": 0,
+    "Image A": 26052,
+    "Image B": 357609,
+    "GAN estimate": 25939
+  }
+}

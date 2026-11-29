@@ -89,7 +89,7 @@ def samples(root, dataset, split, rng=None):
         return
     files = sorted((root / split).glob('*.npz'))
     if not files:
-        raise ValueError(f'No prepared SEN12MS-CR samples in {root / split}')
+        raise ValueError(f'No prepared {dataset} samples in {root / split}')
     if rng is not None:
         rng.shuffle(files)
     for path in files:
@@ -195,7 +195,7 @@ def train(args):
             g_opt.step()
             discriminator.requires_grad_(True)
             totals += (mae.item(), detail.item(), gan_loss.item(), 1)
-        validation = validation_mae(generator, args.data, args.dataset, guided) if args.dataset == 'sen12' else None
+        validation = validation_mae(generator, args.data, args.dataset, guided) if args.dataset != 'm3r' else None
         record = {'epoch': epoch + 1, 'steps': int(totals[3]), 'adversarial_steps': adversarial_steps,
                   'training_mae': totals[0] / totals[3], 'training_gradient_mae': totals[1] / totals[3],
                   'training_adversarial_loss': totals[2] / totals[3], 'validation_mae': validation}
@@ -266,7 +266,10 @@ def predict(args):
             raise ValueError('SAR-guided checkpoints require --sar')
         values, valid = radar_on_grid(args.sar, grid)
         radar = np.concatenate((values, valid), axis=0)
-    observed = np.clip(raw, 0, 10000) / 10000
+    if args.dataset == 'landsat':
+        observed = raw * .0000275 - .2
+    else:
+        observed = np.clip(raw, 0, 10000) / 10000
     sample = Sample(args.cloudy.stem, observed, None, mask, radar, profile)
     prediction, _ = reconstructed(model, checkpoint['guided'], sample)
     args.output.mkdir(parents=True, exist_ok=True)
@@ -329,7 +332,7 @@ def evaluate(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=('train', 'evaluate', 'predict'))
-    parser.add_argument('--dataset', choices=('m3r', 'sen12'), required=True)
+    parser.add_argument('--dataset', choices=('m3r', 'sen12', 'landsat'), required=True)
     parser.add_argument('--data', type=Path, help='Dataset root for training or evaluation')
     parser.add_argument('--cloudy', type=Path, help='Four-band optical DN GeoTIFF for prediction')
     parser.add_argument('--mask', type=Path, help='Binary NPY mask on the optical grid')

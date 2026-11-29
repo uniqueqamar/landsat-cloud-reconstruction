@@ -53,6 +53,14 @@ open outputs/m3r_gan/comparison.png
 For training, the optical-only control, or inference on a new aligned patch
 without a clear reference, see the model guide. [Model guide](runs/multimodal_gan/README.md)
 
+## Combine the GAN with two real Landsat images
+
+The Landsat hybrid keeps clear pixels from the two optical dates eight days
+apart and uses a Landsat-trained SAR GAN only on the remaining gaps. In the
+held-out example, **93.7% of pixels came from measured optical data** and
+**6.3% were estimated by the GAN**. The pixel-source map records the
+difference. [Comparison, scores, and downloads](runs/landsat_hybrid/README.md)
+
 ## Supporting examples
 
 These workflows use `requirements.txt` and have separate inputs and results.

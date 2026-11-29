@@ -1,0 +1,106 @@
+{
+  "windows": {
+    "train_1": [
+      162795.0,
+      2570865.0,
+      181995.0,
+      2590065.0
+    ],
+    "train_2": [
+      181995.0,
+      2570865.0,
+      201195.0,
+      2590065.0
+    ],
+    "train_3": [
+      201195.0,
+      2590065.0,
+      220395.0,
+      2609265.0
+    ],
+    "validation": [
+      220395.0,
+      2570865.0,
+      239595.0,
+      2590065.0
+    ],
+    "test": [
+      126795.0,
+      2578065.0,
+      145995.0,
+      2597265.0
+    ]
+  },
+  "samples": {
+    "train": [
+      "train_1_0_0",
+      "train_1_0_128",
+      "train_1_0_256",
+      "train_1_0_384",
+      "train_1_128_0",
+      "train_1_128_128",
+      "train_1_128_256",
+      "train_1_128_384",
+      "train_1_128_512",
+      "train_1_256_0",
+      "train_1_256_128",
+      "train_1_256_256",
+      "train_1_256_384",
+      "train_1_384_128",
+      "train_1_384_256",
+      "train_1_384_512",
+      "train_1_512_128",
+      "train_1_512_384",
+      "train_2_128_0",
+      "train_2_256_0",
+      "train_2_256_128",
+      "train_2_256_256",
+      "train_2_256_384",
+      "train_2_256_512",
+      "train_2_384_0",
+      "train_2_384_128",
+      "train_2_384_256",
+      "train_2_384_384",
+      "train_2_384_512",
+      "train_2_512_128",
+      "train_2_512_256",
+      "train_2_512_384",
+      "train_2_512_512",
+      "train_3_0_128",
+      "train_3_0_256",
+      "train_3_0_384",
+      "train_3_0_512",
+      "train_3_128_512",
+      "train_3_256_384",
+      "train_3_256_512",
+      "train_3_384_384",
+      "train_3_384_512",
+      "train_3_512_128",
+      "train_3_512_256",
+      "train_3_512_384",
+      "train_3_512_512"
+    ],
+    "validation": [
+      "validation_0_0",
+      "validation_0_256",
+      "validation_0_512",
+      "validation_128_0",
+      "validation_128_128",
+      "validation_128_256",
+      "validation_256_0",
+      "validation_256_128",
+      "validation_256_384",
+      "validation_256_512",
+      "validation_384_0",
+      "validation_384_128",
+      "validation_384_256",
+      "validation_384_384",
+      "validation_384_512",
+      "validation_512_0",
+      "validation_512_128",
+      "validation_512_256",
+      "validation_512_384",
+      "validation_512_512"
+    ]
+  }
+}
