@@ -1,0 +1,11 @@
+{
+  "first_date": "2026-09-27",
+  "second_date": "2026-10-05",
+  "first_input": "A.tif",
+  "second_input": "B.tif",
+  "days_between_acquisitions": 8,
+  "pixels": 409600,
+  "source_a_pixels": 143279,
+  "source_b_pixels": 266321,
+  "unknown_pixels": 0
+}

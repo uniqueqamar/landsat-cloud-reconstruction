@@ -4,6 +4,17 @@ This project estimates cloud-covered pixels in satellite images and preserves
 the clear pixels that were actually observed. It includes optical-only
 Landsat models, a radar-guided GAN, and a radar change map for flood monitoring.
 
+## Create a cloud-cleared composite from two dates
+
+Combine usable observations from two aligned Landsat acquisitions of the same
+area. The example keeps the original visible pixels and fills covered areas
+using a clearer image from eight days later. A source-date GeoTIFF records
+which date supplied each pixel.
+
+![Two Landsat acquisitions and the resulting composite](runs/two_date_composite/comparison.png)
+
+[Download the GeoTIFFs and reproduce the example](runs/two_date_composite/README.md)
+
 ## Latest results: SAR-guided GAN
 
 The GAN uses a cloudy optical image, a cloud mask, and aligned Sentinel-1
