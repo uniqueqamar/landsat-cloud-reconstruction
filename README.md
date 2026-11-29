@@ -1,24 +1,54 @@
 # Landsat cloud reconstruction
 
-This project fills cloud and shadow areas in small Landsat satellite images. It uses a quality mask to find the covered pixels and keeps the visible pixels unchanged. The filled areas are estimates of what might be underneath. Start with the included 128 × 128 pixel example.
+This project estimates cloud-covered pixels in satellite images and preserves
+the clear pixels that were actually observed. It includes optical-only
+Landsat models, a radar-guided GAN, and a radar change map for flood monitoring.
+
+## Latest results: SAR-guided GAN
+
+The GAN uses a cloudy optical image, a cloud mask, and aligned Sentinel-1
+radar to estimate four optical bands. Each preview shows the cloudy input,
+simple mean fill, the GAN output, and the clear comparison image.
+
+### SEN12MS-CR output
+
+![Held-out Sentinel-2 example showing cloudy input, mean fill, SAR-guided GAN output, and clear reference](runs/multimodal_gan/sen12_sar/comparison.png)
+
+Scores pool the masked pixels on **20 held-out patches from two scenes**.
+A pixel counts as within tolerance when all four bands are within **0.02
+reflectance units** of the reference. Visible pixels copied from the input are
+excluded.
+
+| Method | Masked MAE ↓ | Masked PSNR ↑ | Pixels within tolerance ↑ |
+| --- | ---: | ---: | ---: |
+| Mean fill | 0.01864 | 31.25 dB | 18.62% |
+| Optical-only GAN | 0.02398 | 28.72 dB | 6.63% |
+| SAR-guided GAN | 0.02345 | 28.86 dB | 7.82% |
+
+Radar improved the GAN over the optical-only version. Mean fill still scored
+better overall, and **7.82% was below the 97% target**. The GAN preview shows
+smooth patches where the clear reference has field boundaries and texture.
+[Full SEN12MS-CR scores by scene](runs/multimodal_gan/sen12_sar/scores.json)
+
+### M3R-CR output
+
+![Held-out PlanetScope example showing cloudy input, mean fill, SAR-guided GAN output, and clear reference](runs/multimodal_gan/m3r_sar/comparison.png)
+
+On the **single public M3R-CR test patch**, adding radar reduced masked MAE
+from 0.03782 to 0.03775 compared with the optical-only GAN. The fill still
+misses visible structures in the reference. This example uses a separate
+checkpoint from SEN12MS-CR.
+[Prediction GeoTIFF](runs/multimodal_gan/m3r_sar/planet_cloudfree_summer_33_p_1.tif) ·
+[Full M3R-CR scores](runs/multimodal_gan/m3r_sar/scores.json)
+
+[Download the weights and run either example on CPU](runs/multimodal_gan/README.md)
 
 ## Map flooding through clouds with radar
 
-For disaster monitoring, this project now compares two Sentinel-1 radar
-acquisitions and maps measured darkening. The Porto Alegre example uses a radar
-pass during the May 2024 flood and compares the result against a published
-flood extent. The outputs include a dated change map, a stricter open-water
-candidate layer, and explicit unknown pixels for gaps in radar coverage.
-[See the example and run instructions](runs/radar_porto_alegre/README.md).
-
-## Try multimodal cloud reconstruction with radar
-
-The project includes a compact SAR-guided GAN trained on the public M3R-CR
-example and on a separate scene-disjoint SEN12MS-CR pilot. It produces
-four-band optical estimates and preserves measured clear pixels. The run
-includes optical-only GAN controls, simple mean fill, and scores that check
-whether the model recovers detail inside the cloud mask.
-[Weights, previews, results, and instructions](runs/multimodal_gan/README.md).
+The Porto Alegre example compares two measured Sentinel-1 acquisitions.
+It includes the event radar image, a map of radar darkening, and explicit
+unknown pixels for gaps in radar coverage.
+[See the flood outputs and run instructions](runs/radar_porto_alegre/README.md)
 
 ## Try it in your browser
 
