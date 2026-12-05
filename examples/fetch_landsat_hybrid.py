@@ -36,9 +36,12 @@ def fetch(job):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--test-only', action='store_true',
+                        help='Download only the held-out window for inference with the included checkpoint')
     args = parser.parse_args()
     jobs = []
-    for name, (x, y) in WINDOWS.items():
+    windows = {'test': WINDOWS['test']} if args.test_only else WINDOWS
+    for name, (x, y) in windows.items():
         directory = args.output / name
         directory.mkdir(parents=True, exist_ok=True)
         left, top = 105195 + 300 * x, 2609265 - 300 * y
