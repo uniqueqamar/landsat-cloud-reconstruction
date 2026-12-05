@@ -52,25 +52,27 @@ were verified to match the input reflectance exactly.
 
 Activate the Python environment in the main README, install
 `requirements-gan.txt`, and run this from the repository root.
-The download is approximately 79 MB. Training is optional with the
-included checkpoint. Training uses 46 patches from three disjoint windows
+With the included checkpoint, download only the held-out window.
+Training uses 46 patches from three disjoint windows
 and validation uses 20 patches from a fourth window. Landsat A is the
 training input and usable Landsat B values provide the labels. The hybrid
 test window is spatially separate from those four windows. The [split
 manifest](split_manifest.json) records their locations.
 
 ```bash
-python examples/fetch_landsat_hybrid.py --output outputs/hybrid_inputs
+python examples/fetch_landsat_hybrid.py --test-only --output outputs/hybrid_inputs
 python landsat_hybrid.py run --inputs outputs/hybrid_inputs/test \
   --weights runs/landsat_hybrid/best.pt --output outputs/landsat_hybrid
 open outputs/landsat_hybrid/comparison.png
 ```
 
-To retrain, prepare the training and validation samples, then train with
+To retrain, download all windows (approximately 79 MB), prepare the
+training and validation samples, then train with
 the same settings. Epoch 4 gave the lowest validation MAE among the
 adversarial epochs. This was run on Linux CPU. Mac runtime is unmeasured.
 
 ```bash
+python examples/fetch_landsat_hybrid.py --output outputs/hybrid_inputs
 python landsat_hybrid.py prepare --inputs outputs/hybrid_inputs \
   --output outputs/hybrid_training_data
 python multimodal_gan.py train --dataset landsat --data outputs/hybrid_training_data \

@@ -60,9 +60,9 @@ in the estimated areas. [Full scores and experiment details](runs/landsat_hybrid
 
 ## Run the final example
 
-Use Python 3.11 or 3.12. The included checkpoint runs on CPU. The download
-is about 79 MB, including the training windows for anyone reproducing the
-model fit.
+Use Python 3.11 or 3.12. The included checkpoint runs on CPU and needs
+only the held-out window. Download the full dataset to reproduce the
+[model training](runs/landsat_hybrid/README.md#reproduce-on-cpu).
 
 ```bash
 git clone --depth 1 https://github.com/uniqueqamar/landsat-cloud-reconstruction.git
@@ -71,7 +71,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-gan.txt
 
-python examples/fetch_landsat_hybrid.py --output outputs/hybrid_inputs
+python examples/fetch_landsat_hybrid.py --test-only --output outputs/hybrid_inputs
 python landsat_hybrid.py run --inputs outputs/hybrid_inputs/test \
   --weights runs/landsat_hybrid/best.pt --output outputs/landsat_hybrid
 open outputs/landsat_hybrid/comparison.png
